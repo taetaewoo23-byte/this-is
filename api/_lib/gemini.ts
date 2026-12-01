@@ -50,9 +50,16 @@ export async function readJsonBody<T>(req: ApiRequest): Promise<T> {
 }
 
 export function getGeminiClient(apiVersion?: string): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.API_KEY ||
+    ''
+  ).trim();
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured. Please check environment variables.');
+    throw new Error(
+      'GEMINI_API_KEY is missing. Set it in AI Studio Settings > Secrets or Vercel Project Settings > Environment Variables and redeploy.',
+    );
   }
   return new GoogleGenAI({
     apiKey,
@@ -147,13 +154,14 @@ export function formatClientErrorMessage(
     };
   }
   if (
-    info.code === 403 ||
     info.message.includes('API_KEY_INVALID') ||
-    info.message.includes('GEMINI_API_KEY')
+    info.message.includes('API key not valid') ||
+    info.message.includes('GEMINI_API_KEY is missing')
   ) {
     return {
       httpStatus: info.code === 403 ? 403 : 400,
-      message: 'Please check your GEMINI_API_KEY environment variable.',
+      message:
+        'GEMINI_API_KEY is missing or invalid. Check AI Studio Settings > Secrets (or Vercel Environment Variables and redeploy).',
     };
   }
   return {
